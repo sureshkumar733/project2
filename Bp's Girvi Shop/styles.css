@@ -1671,3 +1671,16 @@ body { line-height: 1.75; }
   .announcement-strip__inner { justify-content: center; }
 }
 
+
+/* ==========================================================================
+   Today's Rates
+   ========================================================================== */
+.rates { padding: 2.5rem 0; background: var(--bg-white); border-bottom: 1px solid var(--border-gold); }
+.rates[hidden] { display: none; }
+.rates__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem; color: var(--ink-muted); }
+.rates__head h2 { margin: 0; font-family: var(--font-display); font-size: 2rem; color: var(--maroon); }
+.rates__list { list-style: none; margin: 1.25rem 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.rates__list li { display: grid; padding: 1.25rem 1.5rem; background: var(--bg-cream); border: 1px solid var(--border-gold); border-radius: var(--radius-md); }
+.rates__list strong { font-size: 1.7rem; color: var(--maroon); }
+.rates__list small, .rates__note { color: var(--ink-muted); font-size: 0.85rem; }
+.rates__note { margin: 0; }

@@ -4,6 +4,7 @@
 
 document.addEventListener('DOMContentLoaded', () => {
   initHeaderAndDrawer();
+  initRates();
   initActiveNav();
   initOpenStatusBadge();
   initCollateralFilters();
@@ -293,4 +294,59 @@ function showToast(message) {
   toastTimer = setTimeout(() => {
     toast.hidden = true;
   }, 2600);
+}
+
+// Published Google Sheet with columns: Item, Rate, Unit (plus an "Updated" row)
+const RATES_CSV_URL =
+  'https://docs.google.com/spreadsheets/d/e/2PACX-1vTGvK-XrQDstVPT85ZAZNOf8NuEYW-VEzE_yBifDoFshbK3T_94O4bU6-8Ze5PXL-4vd3yNekI0HaRh/pub?gid=0&single=true&output=csv';
+
+function parseCsv(text) {
+  return text
+    .trim()
+    .split(/\r?\n/)
+    .map((line) =>
+      // Split on commas that are outside quotes, then strip the quotes
+      line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((cell) => cell.trim().replace(/^"|"$/g, '').replace(/""/g, '"'))
+    );
+}
+
+async function initRates() {
+  const section = document.getElementById('rates');
+  const list = document.getElementById('ratesList');
+  const updated = document.getElementById('ratesUpdated');
+  if (!section || !list || !updated) return;
+
+  try {
+    const response = await fetch(RATES_CSV_URL, { cache: 'no-store' });
+    if (!response.ok) throw new Error('Sheet returned ' + response.status);
+
+    const [header, ...rows] = parseCsv(await response.text());
+    // Find columns by heading, so extra columns (such as serial numbers) do not matter
+    const columns = ['item', 'rate', 'unit'].map((key) => header.findIndex((cell) => cell.toLowerCase() === key));
+
+    rows.forEach((cells) => {
+        const [item, rate, unit] = columns.map((index) => cells[index] ?? '');
+        if (!item || !rate) return;
+        if (item.toLowerCase() === 'updated') {
+          updated.textContent = `Updated: ${rate}`;
+          return;
+        }
+        const amount = Number(rate.replace(/[₹,\s]/g, ''));
+        const row = document.createElement('li');
+        const name = document.createElement('span');
+        const value = document.createElement('strong');
+        const per = document.createElement('small');
+        name.textContent = item;
+        value.textContent = Number.isFinite(amount) ? `₹${amount.toLocaleString('en-IN')}` : rate;
+        per.textContent = unit;
+        row.append(name, value, per);
+        list.appendChild(row);
+      });
+
+    section.hidden = !list.children.length;
+    if (section.hidden) console.warn('Rates: the sheet loaded but no row has both an Item and a Rate.');
+  } catch (error) {
+    console.warn('Rates could not load:', error);
+    // Sheet unreachable: the section stays hidden rather than showing stale or empty rates
+  }
 }
